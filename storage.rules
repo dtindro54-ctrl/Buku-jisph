@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// Deny-by-default Cloud Storage Security Rules untuk Pusat Unduhan Digital.
+// Semua berkas produk berbayar dan bukti transfer diproses melalui backend Node.js
+// yang memverifikasi Firebase ID Token, kepemilikan pesanan, status approved,
+// dan menghasilkan signed URL dengan masa berlaku maksimal 2 menit.
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Blokir seluruh akses baca dan tulis langsung dari klien secara bawaan
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Thumbnail katalog publik & QRIS toko (hanya baca jika diunggah ke path publik)
+    match /public-assets/{assetId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Berkas produk berbayar: DILARANG diakses langsung dari klien
+    match /private-products/{productId}/{fileName} {
+      allow read, write: if false;
+    }
+
+    // Bukti transfer pembayaran: DILARANG diakses langsung dari klien
+    match /private-proofs/{orderId}/{fileName} {
+      allow read, write: if false;
+    }
+  }
+}

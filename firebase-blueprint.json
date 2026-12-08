@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Buku ber-ISBN, audiobook MP3, dan produk digital resmi Bina Mandiri Press.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 180, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "descriptionEn": { "type": "string", "maxLength": 4000 },
+        "author": { "type": "string", "maxLength": 160 },
+        "isbn": { "type": "string", "maxLength": 40 },
+        "asin": { "type": "string", "maxLength": 40 },
+        "inLanguage": { "type": "string", "enum": ["id", "en", "id-en"] },
+        "pageCount": { "type": "number" },
+        "trimSize": { "type": "string", "maxLength": 40 },
+        "durationLabel": { "type": "string", "maxLength": 80 },
+        "fulfillmentType": { "type": "string", "enum": ["direct_download", "amazon_kdp"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "price": { "type": "number" },
+        "priceUsd": { "type": "number" },
+        "kindlePriceUsd": { "type": "number" },
+        "amazonUrl": { "type": "string", "maxLength": 1024 },
+        "luluUrl": { "type": "string", "maxLength": 1024 },
+        "globalBuyUrl": { "type": "string", "maxLength": 1024 },
+        "sampleExcerpt": { "type": "string", "maxLength": 6000 },
+        "sampleExcerptEn": { "type": "string", "maxLength": 6000 },
+        "sampleAudioUrl": { "type": "string", "maxLength": 1024 },
+        "coverStyle": { "type": "string", "maxLength": 64 },
+        "format": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sizeBytes": { "type": "number" },
+        "thumbnailUrl": { "type": "string", "maxLength": 1024 },
+        "previewPdfUrl": { "type": "string", "maxLength": 1024 },
+        "hasFile": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "description",
+        "category",
+        "price",
+        "format",
+        "sizeBytes",
+        "thumbnailUrl",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Transaksi pembelian produk digital dengan snapshot harga dan status verifikasi pembayaran manual.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "buyerEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "buyerPhone": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_payment",
+            "awaiting_verification",
+            "approved",
+            "rejected",
+            "expired"
+          ]
+        },
+        "paymentProofPath": { "type": "string", "maxLength": 512 },
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "verifiedBy": { "type": "string", "maxLength": 180 }
+      },
+      "required": [
+        "id",
+        "orderCode",
+        "userId",
+        "buyerName",
+        "buyerEmail",
+        "buyerPhone",
+        "items",
+        "totalAmount",
+        "status",
+        "createdAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Pengaturan publik toko, rekening bank, QRIS, instruksi pembayaran, video iklan halaman utama, dan kontak WhatsApp.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "paymentInstructions": { "type": "string", "maxLength": 3000 },
+        "bankAccounts": { "type": "array" },
+        "qrisImage": { "type": "string", "maxLength": 1024 },
+        "contactWhatsApp": { "type": "string", "maxLength": 30 },
+        "promoVideoEnabled": { "type": "boolean" },
+        "promoVideoUrl": { "type": "string", "maxLength": 1024 },
+        "promoVideoPosterUrl": { "type": "string", "maxLength": 1024 },
+        "promoVideoTitle": { "type": "string", "maxLength": 140 },
+        "promoVideoSubtitle": { "type": "string", "maxLength": 400 },
+        "promoVideoCtaLabel": { "type": "string", "maxLength": 48 },
+        "promoVideoProductId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "paymentInstructions", "bankAccounts", "contactWhatsApp"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terautentikasi (PII terisolasi hanya untuk pemilik atau admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt"]
+    },
+    "DownloadLog": {
+      "title": "DownloadLog",
+      "description": "Catatan audit setiap permintaan unduhan berkas digital berbayar.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "downloadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "orderId", "productId", "downloadedAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Log aktivitas administrator untuk audit perubahan produk, verifikasi pembayaran, dan pengaturan.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetType": { "type": "string", "maxLength": 40 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "detail": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminEmail", "action", "targetType", "targetId", "detail", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Daftar kategori produk yang dikelola oleh administrator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "sortOrder", "createdAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Item daftar keinginan pribadi milik pengguna terautentikasi yang menyimpan referensi ID produk.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "productId", "createdAt"]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Ulasan bintang 1-5 dan testimoni tertulis pelanggan untuk setiap produk digital.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "authorRole": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "title": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "comment": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "productId",
+        "userId",
+        "authorName",
+        "authorRole",
+        "rating",
+        "title",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Pelanggan terdaftar yang berlangganan newsletter update produk dan promo (PII hanya dapat dibaca oleh administrator).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 180 },
+        "name": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "unsubscribed"] },
+        "source": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "name", "status", "source", "createdAt"]
+    },
+    "NewsletterCampaign": {
+      "title": "NewsletterCampaign",
+      "description": "Riwayat kampanye email promo dan update produk terbaru yang dibuat oleh administrator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 5000 },
+        "recipientCount": { "type": "number" },
+        "deliveryMode": { "type": "string", "enum": ["resend_api", "manual_draft"] },
+        "sentBy": { "type": "string", "format": "email", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "subject", "body", "recipientCount", "deliveryMode", "sentBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Katalog produk digital publik (hanya admin yang boleh menulis)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pesanan pelanggan dengan snapshot harga dan status verifikasi."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Pengaturan toko dan rekening pembayaran publik (hanya admin yang boleh menulis)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna terautentikasi dengan isolasi PII."
+    },
+    "/downloadLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DownloadLog" },
+      "description": "Log audit permintaan unduhan berkas digital."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Log aktivitas khusus administrator."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Kategori produk katalog (baca publik, tulis khusus admin)."
+    },
+    "/wishlists/{wishlistId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "Koleksi Daftar Keinginan pribadi pengguna yang menyimpan ID produk tersimpan (hanya dapat diakses pemiliknya)."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProductReview" },
+      "description": "Ulasan bintang 1-5 dan testimoni publik pelanggan per produk (1 ulasan per pengguna per produk)."
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Daftar pelanggan newsletter (create publik tervalidasi, baca/kelola khusus administrator)."
+    },
+    "/newsletterCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/NewsletterCampaign" },
+      "description": "Riwayat pengiriman kampanye newsletter promo dan update produk oleh administrator."
+    }
+  }
+}

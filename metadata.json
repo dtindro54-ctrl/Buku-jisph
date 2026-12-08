@@ -1,0 +1,6 @@
+{
+  "name": "Pusat Unduhan Digital",
+  "description": "Marketplace berkas digital berbayar berbahasa Indonesia dengan verifikasi pembayaran manual oleh administrator dan tautan unduhan sementara yang aman.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

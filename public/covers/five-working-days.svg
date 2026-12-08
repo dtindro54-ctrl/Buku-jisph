@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1324"/>
+      <stop offset="60%" stop-color="#142341"/>
+      <stop offset="100%" stop-color="#080D18"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="72" y="64" width="1056" height="502" rx="24" fill="none" stroke="#334155" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="108" y="106" width="84" height="5" rx="2.5" fill="url(#accent)"/>
+  <text x="108" y="152" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#93C5FD">BINA MANDIRI PRESS · AMAZON KDP EDITION</text>
+  <text x="108" y="254" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#F8FAFC">Five Working Days</text>
+  <text x="108" y="318" font-family="Georgia, serif" font-size="30" fill="#CBD5E1">A Novel of Paper, Patience, and the Price of Honesty</text>
+  <text x="108" y="400" font-family="system-ui, -apple-system, sans-serif" font-size="26" font-weight="500" fill="#E2E8F0">By Indro Dt. Karyanto</text>
+  <line x1="108" y1="452" x2="1092" y2="452" stroke="#334155" stroke-width="1.5"/>
+  <text x="108" y="506" font-family="ui-monospace, SFMono-Regular, monospace" font-size="22" fill="#94A3B8">ISBN 979-8-1501-3925-1  ·  Paperback 130 pp. &amp; Kindle</text>
+  <text x="1092" y="506" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="22" font-weight="600" fill="#FBBF24">binamandiri.my.id</text>
+</svg>
