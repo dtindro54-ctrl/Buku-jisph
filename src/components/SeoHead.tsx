@@ -81,6 +81,8 @@ function upsertMetaTag(attr: 'name' | 'property', key: string, content?: string)
   }
 }
 
+const DEFAULT_OG_IMAGE = '/covers/og-home.svg';
+
 function upsertCanonicalLink(href: string): void {
   const existing = Array.from(
     document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')
@@ -89,6 +91,23 @@ function upsertCanonicalLink(href: string): void {
   if (!primary) {
     primary = document.createElement('link');
     primary.setAttribute('rel', 'canonical');
+    document.head.appendChild(primary);
+  }
+  primary.setAttribute('href', href);
+
+  for (let i = 1; i < existing.length; i += 1) {
+    existing[i].remove();
+  }
+}
+
+function upsertHreflangLink(hreflang: 'id' | 'en' | 'x-default', href: string): void {
+  const selector = `link[rel="alternate"][hreflang="${hreflang}"]`;
+  const existing = Array.from(document.head.querySelectorAll<HTMLLinkElement>(selector));
+  let primary = existing[0];
+  if (!primary) {
+    primary = document.createElement('link');
+    primary.setAttribute('rel', 'alternate');
+    primary.setAttribute('hreflang', hreflang);
     document.head.appendChild(primary);
   }
   primary.setAttribute('href', href);
@@ -170,7 +189,7 @@ export function SeoHead({
 
   const resolvedDescription = normalizeSeoDescription(description, defaultDesc);
   const canonicalUrl = resolveCanonicalUrl(canonicalPath);
-  const resolvedImage = resolveAbsoluteImageUrl(ogImage);
+  const resolvedImage = resolveAbsoluteImageUrl(ogImage || DEFAULT_OG_IMAGE);
   const twitterCardType = resolvedImage ? 'summary_large_image' : 'summary';
   const serializedJsonLd = structuredData ? JSON.stringify(structuredData) : null;
   const resolvedJsonLdId: 'book-jsonld' | 'page-jsonld' =
@@ -186,6 +205,9 @@ export function SeoHead({
     upsertMetaTag('name', 'description', resolvedDescription);
     upsertMetaTag('name', 'robots', noIndex ? 'noindex, nofollow' : undefined);
     upsertCanonicalLink(canonicalUrl);
+    upsertHreflangLink('id', `${canonicalUrl}?lang=id`);
+    upsertHreflangLink('en', `${canonicalUrl}?lang=en`);
+    upsertHreflangLink('x-default', canonicalUrl);
 
     // OpenGraph
     upsertMetaTag('property', 'og:locale', lang === 'en' ? 'en_US' : 'id_ID');

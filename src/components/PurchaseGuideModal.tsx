@@ -5,12 +5,14 @@ import {
   Clock,
   CreditCard,
   Download,
+  Globe2,
   Lock,
   LogIn,
   ShieldCheck,
   Upload,
   X,
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface PurchaseGuideModalProps {
   isOpen: boolean;
@@ -18,40 +20,78 @@ interface PurchaseGuideModalProps {
   storeName?: string;
 }
 
-const STEPS = [
+const STEPS_ID = [
   {
     number: '01',
-    title: 'Masuk dengan Akun Google & Pilih Produk',
+    title: 'Pilih Jalur Pembelian: Global (Amazon/Lulu/USD) atau Lokal (IDR)',
     description:
-      'Jelajahi katalog berkas digital. Pembelian dan riwayat unduhan terikat langsung pada akun Google terverifikasi Anda agar akses berkas hanya dapat dibuka oleh pemilik transaksi.',
-    icon: LogIn,
+      'Novel berbahasa Inggris (KDP Select) dibeli langsung melalui Amazon.com (Paperback & Kindle). Untuk eBook Indonesia ber-ISBN & Audiobook MP3, pembaca global dapat memilih jalur Worldwide USD / Lulu.com, sementara pembaca Indonesia dapat melanjutkan checkout transfer/QRIS manual.',
+    icon: Globe2,
   },
   {
     number: '02',
-    title: 'Checkout & Penguncian Nominal Tagihan',
+    title: 'Masuk dengan Akun Google (Khusus Unduhan Langsung)',
     description:
-      'Isi nama lengkap dan nomor WhatsApp aktif. Server akan membaca ulang harga resmi dari database, menguncinya sebagai snapshot pesanan, dan menerbitkan kode pesanan unik (format PUD-...).',
-    icon: CreditCard,
+      'Pembelian unduhan langsung dan riwayat pustaka terikat pada akun Google terverifikasi Anda agar akses berkas hanya dapat dibuka oleh pemilik transaksi.',
+    icon: LogIn,
   },
   {
     number: '03',
-    title: 'Transfer Manual & Unggah Bukti Pembayaran',
+    title: 'Checkout & Penguncian Nominal Tagihan IDR',
     description:
-      'Lakukan transfer sesuai nominal tepat ke rekening bank resmi atau QRIS toko yang tertera di halaman pesanan. Unggah bukti pembayaran berformat JPG, PNG, WEBP, atau PDF (maksimal 5 MB).',
-    icon: Upload,
+      'Isi nama lengkap dan nomor WhatsApp aktif. Sistem mengunci harga resmi sebagai snapshot pesanan dan menerbitkan kode pesanan unik.',
+    icon: CreditCard,
   },
   {
     number: '04',
-    title: 'Verifikasi Mutasi Dana oleh Administrator',
+    title: 'Transfer Manual / QRIS & Verifikasi Administrator',
     description:
-      'Status pesanan berubah menjadi Menunggu Verifikasi Admin. Administrator memeriksa mutasi dana masuk secara nyata terlebih dahulu. Bila bukti kurang jelas atau nominal belum sesuai, admin akan menolak beserta catatan perbaikan.',
-    icon: ShieldCheck,
+      'Lakukan transfer sesuai nominal tepat ke rekening bank resmi atau QRIS penerbit lalu unggah bukti bayar (JPG, PNG, WEBP, atau PDF maks. 5 MB). Administrator memeriksa mutasi dana nyata sebelum menyetujui akses.',
+    icon: Upload,
   },
   {
     number: '05',
-    title: 'Unduh Berkas Melalui Tautan Sementara (2 Menit)',
+    title: 'Unduh Berkas Melalui Tautan Privat Sementara (2 Menit)',
     description:
-      'Setelah pembayaran disetujui (status Approved), berkas otomatis tersedia di Pustaka Unduhan. Setiap klik Unduh menghasilkan tautan privat baru yang berlaku maksimal 2 menit dan tercatat pada log keamanan.',
+      'Setelah status disetujui (Approved), berkas otomatis terbuka di Pustaka Unduhan. Setiap klik Unduh menghasilkan tautan privat baru yang berlaku 2 menit dan tercatat pada log keamanan.',
+    icon: Download,
+  },
+];
+
+const STEPS_EN = [
+  {
+    number: '01',
+    title: 'Choose Your Channel: Amazon.com KDP, Lulu.com, or Direct Digital',
+    description:
+      'English ISBN novels enrolled in Amazon KDP Select are purchased directly on Amazon.com (Paperback & Kindle). Indonesian print editions are available on Lulu.com, while Indonesian eBooks & Studio MP3 Audiobooks support Worldwide USD or local IDR checkout.',
+    icon: Globe2,
+  },
+  {
+    number: '02',
+    title: 'Worldwide USD Orders via PayPal (International Readers)',
+    description:
+      'In EN mode, click "Buy Worldwide via PayPal" on eligible Indonesian eBooks ($4.99 USD) or Studio MP3 Audiobooks ($6.99 USD). Include the title in your PayPal note or forward your receipt to support@binamandiri.my.id to receive your private download link within 24 hours.',
+    icon: ShieldCheck,
+  },
+  {
+    number: '03',
+    title: 'Sign In with Google (Indonesian Direct Downloads)',
+    description:
+      'For local IDR digital orders, sign in with your verified Google account so your purchase history and private library remain locked exclusively to your account.',
+    icon: LogIn,
+  },
+  {
+    number: '04',
+    title: 'Manual Bank Transfer / QRIS & Admin Verification (IDR)',
+    description:
+      'Transfer the exact IDR total to the official bank account or QRIS shown at checkout and upload your receipt (JPG, PNG, WEBP, or PDF up to 5 MB). An administrator verifies actual incoming funds before approving.',
+    icon: Upload,
+  },
+  {
+    number: '05',
+    title: 'Download via Private 2-Minute Signed Links',
+    description:
+      'Once approved, your files unlock inside My Library. Every download generates a fresh private link valid for 120 seconds, and you can re-generate links anytime at no extra cost.',
     icon: Download,
   },
 ];
@@ -59,8 +99,11 @@ const STEPS = [
 export function PurchaseGuideModal({
   isOpen,
   onClose,
-  storeName = 'Pusat Unduhan Digital',
+  storeName = 'Bina Mandiri Press',
 }: PurchaseGuideModalProps) {
+  const { lang } = useLanguage();
+  const steps = lang === 'en' ? STEPS_EN : STEPS_ID;
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -100,18 +143,24 @@ export function PurchaseGuideModal({
               <BookOpen className="w-4 h-4" />
               <span>{storeName}</span>
             </div>
-            <h2 id="purchase-guide-title" className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              Panduan Pembelian & Verifikasi Manual
+            <h2
+              id="purchase-guide-title"
+              className="text-xl font-bold text-slate-900 dark:text-slate-100"
+            >
+              {lang === 'en'
+                ? 'Global & Local Purchasing Guide'
+                : 'Panduan Pembelian Global & Verifikasi Manual'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Ikuti 5 langkah berikut agar proses verifikasi pembayaran hingga pengunduhan berkas
-              berjalan lancar.
+              {lang === 'en'
+                ? 'How international and Indonesian readers order ISBN books, Amazon KDP editions, and studio MP3 audiobooks.'
+                : 'Panduan resmi pemesanan edisi Amazon.com, Lulu.com, serta alur verifikasi transfer manual IDR hingga pengunduhan berkas.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup panduan pembelian"
+            aria-label={lang === 'en' ? 'Close purchasing guide' : 'Tutup panduan pembelian'}
             className="w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -121,7 +170,7 @@ export function PurchaseGuideModal({
         {/* Isi Langkah-langkah */}
         <div className="p-6 overflow-y-auto space-y-6">
           <ol className="space-y-5">
-            {STEPS.map((step) => {
+            {steps.map((step) => {
               const Icon = step.icon;
               return (
                 <li
@@ -152,28 +201,31 @@ export function PurchaseGuideModal({
           {/* Ringkasan Ketentuan Keamanan */}
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-4 space-y-2.5">
             <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-              Ketentuan Penting Transaksi
+              {lang === 'en' ? 'Important Publishing & Security Terms' : 'Ketentuan Penting Transaksi'}
             </h3>
             <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
               <li className="flex items-start gap-2">
                 <Lock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
                 <span>
-                  Tidak ada pengunduhan sebelum pembayaran diverifikasi dan disetujui oleh
-                  administrator.
+                  {lang === 'en'
+                    ? 'Amazon KDP Select titles are fulfilled exclusively on Amazon.com with zero direct eBook downloads outside Amazon.'
+                    : 'Buku terdaftar Amazon KDP Select hanya dipenuhi melalui Amazon.com tanpa unduhan eBook langsung di luar Amazon.'}
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                 <span>
-                  Tautan unduhan bersifat privat dan otomatis kedaluwarsa setelah 2 menit; Anda
-                  selalu dapat membuat tautan baru dari Pustaka Unduhan kapan saja.
+                  {lang === 'en'
+                    ? 'Direct digital download links are private and expire after 2 minutes; you may generate a new link from My Library anytime.'
+                    : 'Tautan unduhan bersifat privat dan otomatis kedaluwarsa setelah 2 menit; Anda selalu dapat membuat tautan baru dari Pustaka Unduhan kapan saja.'}
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  Apabila bukti pembayaran ditolak, periksa catatan admin di halaman detail pesanan
-                  dan unggah ulang bukti transfer yang valid.
+                  {lang === 'en'
+                    ? 'Need assistance with worldwide USD or local IDR orders? Contact support@binamandiri.my.id.'
+                    : 'Butuh bantuan pemesanan global USD atau unggah ulang bukti transfer IDR? Hubungi support@binamandiri.my.id.'}
                 </span>
               </li>
             </ul>
@@ -187,7 +239,7 @@ export function PurchaseGuideModal({
             onClick={onClose}
             className="h-10 px-5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
           >
-            Saya Mengerti
+            {lang === 'en' ? 'Got It' : 'Saya Mengerti'}
           </button>
         </div>
       </div>

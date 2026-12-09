@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Mail, Send } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 import { api } from '../service/api';
 
 interface FooterNewsletterFormProps {
@@ -7,6 +8,7 @@ interface FooterNewsletterFormProps {
 }
 
 export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
+  const { lang } = useLanguage();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -16,7 +18,12 @@ export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
     e.preventDefault();
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      onToast('error', 'Masukkan alamat email yang valid terlebih dahulu.');
+      onToast(
+        'error',
+        lang === 'en'
+          ? 'Please enter a valid email address first.'
+          : 'Masukkan alamat email yang valid terlebih dahulu.'
+      );
       return;
     }
 
@@ -34,7 +41,11 @@ export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
     } catch (err) {
       onToast(
         'error',
-        err instanceof Error ? err.message : 'Gagal mendaftarkan email ke newsletter.'
+        err instanceof Error
+          ? err.message
+          : lang === 'en'
+          ? 'Failed to subscribe to the newsletter.'
+          : 'Gagal mendaftarkan email ke newsletter.'
       );
     } finally {
       setSubmitting(false);
@@ -46,12 +57,13 @@ export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
       <div className="flex items-center gap-2">
         <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
         <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-          Berlangganan Newsletter
+          {lang === 'en' ? 'Publisher Release Alerts' : 'Berlangganan Newsletter'}
         </p>
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        Dapatkan pemberitahuan produk digital terbaru, rilis aplikasi pilihan, dan promo khusus
-        langsung ke kotak masuk Anda.
+        {lang === 'en'
+          ? 'Receive updates on new ISBN books, international Amazon/Lulu releases, and studio MP3 audiobooks from Bina Mandiri Press.'
+          : 'Dapatkan pemberitahuan rilis buku ber-ISBN terbaru, edisi internasional, dan paket audiobook MP3 langsung ke kotak masuk Anda.'}
       </p>
 
       {subscribedMessage ? (
@@ -65,7 +77,7 @@ export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
             onClick={() => setSubscribedMessage(null)}
             className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 underline underline-offset-2 cursor-pointer"
           >
-            Daftarkan alamat email lain
+            {lang === 'en' ? 'Register another email' : 'Daftarkan alamat email lain'}
           </button>
         </div>
       ) : (
@@ -75,8 +87,8 @@ export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
-            placeholder="Nama Anda (opsional)"
-            aria-label="Nama pelanggan newsletter"
+            placeholder={lang === 'en' ? 'Your name (optional)' : 'Nama Anda (opsional)'}
+            aria-label={lang === 'en' ? 'Newsletter subscriber name' : 'Nama pelanggan newsletter'}
             className="w-full h-9 px-3 rounded-xl bg-slate-50 dark:bg-[#111622] border border-slate-200/90 dark:border-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
           <div className="flex gap-2">
@@ -86,8 +98,8 @@ export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               maxLength={160}
-              placeholder="nama@email.com"
-              aria-label="Alamat email newsletter"
+              placeholder={lang === 'en' ? 'you@email.com' : 'nama@email.com'}
+              aria-label={lang === 'en' ? 'Newsletter email address' : 'Alamat email newsletter'}
               className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#111622] border border-slate-200/90 dark:border-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
             <button
@@ -96,11 +108,19 @@ export function FooterNewsletterForm({ onToast }: FooterNewsletterFormProps) {
               className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 disabled:opacity-60 transition-colors shrink-0 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
-              {submitting ? 'Mengirim...' : 'Daftar'}
+              {submitting
+                ? lang === 'en'
+                  ? 'Sending...'
+                  : 'Mengirim...'
+                : lang === 'en'
+                ? 'Subscribe'
+                : 'Daftar'}
             </button>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-500">
-            Bebas spam. Email Anda disimpan aman dan hanya dikelola administrator toko.
+            {lang === 'en'
+              ? 'Zero spam. Managed directly by Bina Mandiri Press.'
+              : 'Bebas spam. Email Anda disimpan aman dan dikelola langsung oleh Bina Mandiri Press.'}
           </p>
         </form>
       )}

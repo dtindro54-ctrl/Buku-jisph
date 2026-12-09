@@ -779,16 +779,60 @@ export function ProductDetailPage({
             ) : lang === 'en' ? (
               <>
                 {product.globalBuyUrl ? (
-                  <a
-                    href={product.globalBuyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-12 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 shadow-sm shadow-blue-600/20"
-                  >
-                    <Globe2 className="w-4 h-4 shrink-0" />
-                    <span>Buy Worldwide — {formatUSD(product.priceUsd || 4.99)}</span>
-                    <ExternalLink className="w-4 h-4 shrink-0" />
-                  </a>
+                  <>
+                    <a
+                      href={product.globalBuyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full h-12 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 shadow-sm shadow-blue-600/20"
+                    >
+                      <Globe2 className="w-4 h-4 shrink-0" />
+                      <span>
+                        {/paypal\.me|paypal\.com/i.test(product.globalBuyUrl)
+                          ? `Buy Worldwide via PayPal — ${formatUSD(product.priceUsd || 4.99)}`
+                          : `Buy Worldwide — ${formatUSD(product.priceUsd || 4.99)}`}
+                      </span>
+                      <ExternalLink className="w-4 h-4 shrink-0" />
+                    </a>
+                    {/paypal\.me|paypal\.com/i.test(product.globalBuyUrl) && (
+                      <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/70 bg-blue-50/60 dark:bg-blue-950/30 p-3.5 text-xs text-slate-700 dark:text-slate-200 space-y-2">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                          International PayPal Fulfillment ({PUBLISHER_INFO.name})
+                        </p>
+                        <p className="leading-relaxed">
+                          Include the title in your PayPal payment note or email your receipt to{' '}
+                          <a
+                            href={`mailto:${PUBLISHER_INFO.email}?subject=${encodeURIComponent(`PayPal Order Receipt: ${product.name}`)}`}
+                            className="font-semibold text-blue-700 dark:text-blue-400 underline underline-offset-2"
+                          >
+                            {PUBLISHER_INFO.email}
+                          </a>{' '}
+                          to receive your private digital download link within 24 hours.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <a
+                            href={`mailto:${PUBLISHER_INFO.email}?subject=${encodeURIComponent(`PayPal Order Receipt: ${product.name}`)}`}
+                            className="h-8 px-3 rounded-lg bg-blue-600 text-white font-semibold inline-flex items-center gap-1.5 hover:bg-blue-500"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            Send Receipt
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopySupportEmail()}
+                            className="h-8 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111622] text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {copiedEmail ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-500" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            {copiedEmail ? 'Copied' : 'Copy Email'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <button
                     type="button"

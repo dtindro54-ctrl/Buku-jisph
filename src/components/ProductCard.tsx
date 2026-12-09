@@ -199,7 +199,9 @@ export function ProductCard({
             ) : lang === 'en' ? (
               <>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Worldwide (est.)
+                  {product.globalBuyUrl && /paypal\.me|paypal\.com/i.test(product.globalBuyUrl)
+                    ? 'Worldwide (PayPal USD)'
+                    : 'Worldwide (USD)'}
                 </p>
                 <p className="text-[15px] font-bold text-slate-950 dark:text-slate-50 font-mono tabular-nums">
                   {product.priceUsd ? formatUSD(product.priceUsd) : formatIDR(product.price)}

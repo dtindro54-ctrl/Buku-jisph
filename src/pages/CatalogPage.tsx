@@ -130,6 +130,7 @@ export function CatalogPage({
   const aiExamples = lang === 'en' ? AI_SEARCH_EXAMPLES_EN : AI_SEARCH_EXAMPLES_ID;
   const [minPriceInput, setMinPriceInput] = useState('');
   const [maxPriceInput, setMaxPriceInput] = useState('');
+  const [languageFilter, setLanguageFilter] = useState<'all' | 'en' | 'id'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -150,7 +151,11 @@ export function CatalogPage({
   const runAiSearch = async (rawQuery: string) => {
     const cleaned = rawQuery.trim();
     if (cleaned.length < 3) {
-      setAiSearchError('Tuliskan minimal 3 karakter agar AI dapat memahami maksud pencarian Anda.');
+      setAiSearchError(
+        lang === 'en'
+          ? 'Please enter at least 3 characters so AI can understand your search.'
+          : 'Tuliskan minimal 3 karakter agar AI dapat memahami maksud pencarian Anda.'
+      );
       return;
     }
 
@@ -169,6 +174,8 @@ export function CatalogPage({
       const msg =
         err instanceof ApiError
           ? err.message
+          : lang === 'en'
+          ? 'Could not run AI search. Please try again.'
           : 'Gagal menjalankan pencarian cerdas. Silakan coba lagi.';
       setAiSearchError(msg);
       setAiSearchResult(null);
@@ -221,12 +228,15 @@ export function CatalogPage({
   const hasPriceFilter = parsedMinPrice !== null || parsedMaxPrice !== null;
   const hasAnyFilter =
     selectedCategory !== 'Semua' ||
+    languageFilter !== 'all' ||
     searchQuery.trim().length > 0 ||
     hasPriceFilter ||
     Boolean(aiSearchResult);
 
   const activeFilterCount =
-    (selectedCategory !== 'Semua' ? 1 : 0) + (hasPriceFilter ? 1 : 0);
+    (selectedCategory !== 'Semua' ? 1 : 0) +
+    (languageFilter !== 'all' ? 1 : 0) +
+    (hasPriceFilter ? 1 : 0);
 
   const categoryOptions = useMemo(() => {
     const names = categories.map((c) => c.name);
@@ -236,6 +246,10 @@ export function CatalogPage({
   const matchesSearchAndPrice = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return (item: Product) => {
+      if (languageFilter !== 'all') {
+        const itemLang = (item.inLanguage || 'id').toLowerCase().startsWith('en') ? 'en' : 'id';
+        if (itemLang !== languageFilter) return false;
+      }
       if (aiMatchMap) {
         if (!aiMatchMap.has(item.id)) return false;
       } else if (searchMode === 'keyword') {
@@ -256,7 +270,15 @@ export function CatalogPage({
       if (parsedMaxPrice !== null && item.price > parsedMaxPrice) return false;
       return true;
     };
-  }, [searchQuery, searchMode, aiMatchMap, parsedMinPrice, parsedMaxPrice, isPriceRangeInvalid]);
+  }, [
+    languageFilter,
+    searchQuery,
+    searchMode,
+    aiMatchMap,
+    parsedMinPrice,
+    parsedMaxPrice,
+    isPriceRangeInvalid,
+  ]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { Semua: 0 };
@@ -321,24 +343,27 @@ export function CatalogPage({
   const resetAllFilters = () => {
     onSearchChange('');
     onCategoryChange('Semua');
+    setLanguageFilter('all');
     resetPriceFilter();
     clearAiSearch();
   };
 
   const activePriceSummary = useMemo(() => {
     if (!hasPriceFilter) return null;
-    if (isPriceRangeInvalid) return 'Rentang harga tidak valid';
+    if (isPriceRangeInvalid) {
+      return lang === 'en' ? 'Invalid price range' : 'Rentang harga tidak valid';
+    }
     if (parsedMinPrice !== null && parsedMaxPrice !== null) {
       return `${formatIDR(parsedMinPrice)} – ${formatIDR(parsedMaxPrice)}`;
     }
     if (parsedMinPrice !== null) {
-      return `Mulai ${formatIDR(parsedMinPrice)}`;
+      return `${lang === 'en' ? 'From' : 'Mulai'} ${formatIDR(parsedMinPrice)}`;
     }
     if (parsedMaxPrice !== null) {
-      return `Hingga ${formatIDR(parsedMaxPrice)}`;
+      return `${lang === 'en' ? 'Up to' : 'Hingga'} ${formatIDR(parsedMaxPrice)}`;
     }
     return null;
-  }, [hasPriceFilter, isPriceRangeInvalid, parsedMinPrice, parsedMaxPrice]);
+  }, [hasPriceFilter, isPriceRangeInvalid, parsedMinPrice, parsedMaxPrice, lang]);
 
   const renderSidebar = (scope: 'desktop' | 'mobile') => (
     <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800/90 rounded-2xl p-5 space-y-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -416,6 +441,43 @@ export function CatalogPage({
         )}
       </div>
 
+      {/* Filter Bahasa Edisi (Global & Indonesia) */}
+      <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          {lang === 'en' ? 'Edition Language' : 'Bahasa Edisi'}
+        </h3>
+        <div
+          className="grid grid-cols-3 gap-1.5"
+          role="group"
+          aria-label={lang === 'en' ? 'Filter by edition language' : 'Filter bahasa edisi'}
+        >
+          {(
+            [
+              { id: 'all', labelId: 'Semua', labelEn: 'All' },
+              { id: 'en', labelId: 'English', labelEn: 'English' },
+              { id: 'id', labelId: 'Indonesia', labelEn: 'Indonesian' },
+            ] as const
+          ).map((opt) => {
+            const active = languageFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setLanguageFilter(opt.id)}
+                className={`h-8 px-2 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-50 dark:bg-[#0D111A] border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {lang === 'en' ? opt.labelEn : opt.labelId}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Filter Rentang Harga */}
       <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
         <div className="flex items-center justify-between gap-2">
@@ -434,7 +496,11 @@ export function CatalogPage({
         </div>
 
         {/* Preset Kisaran Harga */}
-        <div className="flex flex-col gap-1.5" role="group" aria-label="Preset rentang harga">
+        <div
+          className="flex flex-col gap-1.5"
+          role="group"
+          aria-label={lang === 'en' ? 'Price range presets' : 'Preset rentang harga'}
+        >
           {PRICE_PRESETS.map((preset) => {
             const active = activePresetId === preset.id;
             return (
@@ -462,7 +528,7 @@ export function CatalogPage({
               htmlFor="catalog-price-min"
               className="block text-[11px] font-medium text-slate-500 dark:text-slate-400"
             >
-              Minimum
+              {lang === 'en' ? 'Minimum' : 'Minimum'}
             </label>
             <div className="relative">
               <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400 dark:text-slate-500">
@@ -475,7 +541,7 @@ export function CatalogPage({
                 value={minPriceInput}
                 onChange={(e) => setMinPriceInput(sanitizeDigits(e.target.value))}
                 placeholder="0"
-                aria-label="Harga minimum dalam Rupiah"
+                aria-label={lang === 'en' ? 'Minimum price in IDR' : 'Harga minimum dalam Rupiah'}
                 className="w-full h-9 pl-8 pr-2 rounded-lg bg-slate-50/80 dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#111622] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
@@ -486,7 +552,7 @@ export function CatalogPage({
               htmlFor="catalog-price-max"
               className="block text-[11px] font-medium text-slate-500 dark:text-slate-400"
             >
-              Maksimum
+              {lang === 'en' ? 'Maximum' : 'Maksimum'}
             </label>
             <div className="relative">
               <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400 dark:text-slate-500">
@@ -499,7 +565,7 @@ export function CatalogPage({
                 value={maxPriceInput}
                 onChange={(e) => setMaxPriceInput(sanitizeDigits(e.target.value))}
                 placeholder={String(catalogPriceCeiling)}
-                aria-label="Harga maksimum dalam Rupiah"
+                aria-label={lang === 'en' ? 'Maximum price in IDR' : 'Harga maksimum dalam Rupiah'}
                 className="w-full h-9 pl-8 pr-2 rounded-lg bg-slate-50/80 dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#111622] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
@@ -510,7 +576,7 @@ export function CatalogPage({
         <div className="space-y-3 pt-1">
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>Batas Bawah</span>
+              <span>{lang === 'en' ? 'Lower Limit' : 'Batas Bawah'}</span>
               <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-200">
                 {formatIDR(sliderMinValue)}
               </span>
@@ -521,7 +587,7 @@ export function CatalogPage({
               max={catalogPriceCeiling}
               step={sliderStep}
               value={sliderMinValue}
-              aria-label="Geser batas harga minimum"
+              aria-label={lang === 'en' ? 'Minimum price slider' : 'Geser batas harga minimum'}
               onChange={(e) => {
                 const nextMin = Number(e.target.value);
                 setMinPriceInput(nextMin === 0 ? '' : String(nextMin));
@@ -535,7 +601,7 @@ export function CatalogPage({
 
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>Batas Atas</span>
+              <span>{lang === 'en' ? 'Upper Limit' : 'Batas Atas'}</span>
               <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-200">
                 {formatIDR(sliderMaxValue)}
               </span>
@@ -546,7 +612,7 @@ export function CatalogPage({
               max={catalogPriceCeiling}
               step={sliderStep}
               value={sliderMaxValue}
-              aria-label="Geser batas harga maksimum"
+              aria-label={lang === 'en' ? 'Maximum price slider' : 'Geser batas harga maksimum'}
               onChange={(e) => {
                 const nextMax = Number(e.target.value);
                 setMaxPriceInput(nextMax >= catalogPriceCeiling ? '' : String(nextMax));
@@ -561,7 +627,9 @@ export function CatalogPage({
 
         {isPriceRangeInvalid && (
           <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
-            Harga minimum tidak boleh melebihi harga maksimum.
+            {lang === 'en'
+              ? 'Minimum price cannot exceed maximum price.'
+              : 'Harga minimum tidak boleh melebihi harga maksimum.'}
           </p>
         )}
       </div>
@@ -894,13 +962,15 @@ export function CatalogPage({
                       <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-blue-700 dark:text-blue-400">
                           <ScanSearch className="w-3.5 h-3.5" />
-                          Pencarian Cerdas AI
+                          {lang === 'en' ? 'AI Smart Search' : 'Pencarian Cerdas AI'}
                         </span>
                         <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                           ·
                         </span>
                         <span className="text-slate-500 dark:text-slate-400">
-                          {aiSearchResult.matches.length} produk cocok secara semantik
+                          {lang === 'en'
+                            ? `${aiSearchResult.matches.length} matching titles`
+                            : `${aiSearchResult.matches.length} produk cocok secara semantik`}
                         </span>
                       </div>
                       <button
@@ -926,7 +996,7 @@ export function CatalogPage({
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                         {aiSearchResult.detectedTopics.length > 0 && (
                           <span>
-                            Topik terdeteksi:{' '}
+                            {lang === 'en' ? 'Detected topics:' : 'Topik terdeteksi:'}{' '}
                             <strong className="font-medium text-slate-700 dark:text-slate-200">
                               {aiSearchResult.detectedTopics.join(' · ')}
                             </strong>
@@ -939,7 +1009,9 @@ export function CatalogPage({
                               onClick={() => onCategoryChange(aiSearchResult.suggestedCategory)}
                               className="inline-flex items-center gap-1 font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer whitespace-nowrap"
                             >
-                              Fokus ke kategori {aiSearchResult.suggestedCategory}
+                              {lang === 'en'
+                                ? `Focus on ${aiSearchResult.suggestedCategory}`
+                                : `Fokus ke kategori ${aiSearchResult.suggestedCategory}`}
                               <ArrowRight className="w-3 h-3" />
                             </button>
                           )}
@@ -1084,15 +1156,25 @@ export function CatalogPage({
                   </div>
                   <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
                     {isPriceRangeInvalid
-                      ? 'Rentang harga belum sesuai'
-                      : 'Tidak ada produk yang cocok'}
+                      ? lang === 'en'
+                        ? 'Invalid price range'
+                        : 'Rentang harga belum sesuai'
+                      : lang === 'en'
+                      ? 'No matching titles found'
+                      : 'Tidak ada karya yang cocok'}
                   </h3>
                   <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                     {isPriceRangeInvalid
-                      ? 'Pastikan nilai harga minimum lebih kecil atau sama dengan harga maksimum.'
+                      ? lang === 'en'
+                        ? 'Ensure the minimum price is less than or equal to the maximum price.'
+                        : 'Pastikan nilai harga minimum lebih kecil atau sama dengan harga maksimum.'
                       : searchMode === 'keyword' && searchQuery.trim().length >= 3
-                      ? 'Tidak ditemukan kecocokan kata kunci persis. Coba Pencarian AI agar sistem memahami topik dan deskripsi yang Anda maksud.'
-                      : 'Coba ubah kata kunci pencarian, kategori, atau kisaran harga untuk melihat berkas digital yang tersedia.'}
+                      ? lang === 'en'
+                        ? 'No exact keyword match found. Try AI Search to match themes, ISBNs, or synopses.'
+                        : 'Tidak ditemukan kecocokan kata kunci persis. Coba Pencarian AI agar sistem memahami topik dan deskripsi yang Anda maksud.'
+                      : lang === 'en'
+                      ? 'Try adjusting the search query, category, edition language, or price range.'
+                      : 'Coba ubah kata kunci pencarian, kategori, bahasa edisi, atau kisaran harga untuk melihat katalog yang tersedia.'}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                     {searchMode === 'keyword' &&
@@ -1104,7 +1186,7 @@ export function CatalogPage({
                           className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <ScanSearch className="w-3.5 h-3.5" />
-                          Coba Pencarian AI
+                          {lang === 'en' ? 'Try AI Search' : 'Coba Pencarian AI'}
                         </button>
                       )}
                     <button
@@ -1112,7 +1194,7 @@ export function CatalogPage({
                       onClick={resetAllFilters}
                       className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                     >
-                      Reset Pencarian &amp; Filter
+                      {lang === 'en' ? 'Reset Search & Filters' : 'Reset Pencarian & Filter'}
                     </button>
                     <button
                       type="button"
@@ -1120,7 +1202,7 @@ export function CatalogPage({
                       className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
-                      Cari di Pustaka Terbuka
+                      {lang === 'en' ? 'Explore Open Library' : 'Cari di Pustaka Terbuka'}
                     </button>
                   </div>
                 </motion.div>

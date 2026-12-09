@@ -78,7 +78,7 @@ export function FAQSection({ settings, onOpenGuide }: FAQSectionProps) {
           topic: 'Global Orders (USD)',
           question: 'How do international readers purchase Indonesian books or MP3 audiobooks?',
           answer:
-            'Switch the site to EN mode to view estimated USD prices and click "Buy Worldwide" on eligible direct-download titles or print editions on Lulu.com. If an external checkout link is not yet attached, contact our official desk at support@binamandiri.my.id for assisted international fulfillment.',
+            'Switch the site to EN mode and click "Buy Worldwide via PayPal" on eligible Indonesian eBooks ($4.99 USD) or Studio MP3 Audiobooks ($6.99 USD), or order Indonesian print editions on Lulu.com. Include the book title in your PayPal note or email your receipt to support@binamandiri.my.id to receive your private download link within 24 hours.',
           followUpPrompt: 'What is the official support email for international orders?',
         },
         {
@@ -128,7 +128,7 @@ export function FAQSection({ settings, onOpenGuide }: FAQSectionProps) {
         topic: 'Pembaca Global (USD & Lulu)',
         question: 'Apakah pembaca di luar Indonesia dapat membeli karya Bina Mandiri Press?',
         answer:
-          'Ya. Alihkan bahasa ke mode EN di bilah navigasi untuk melihat estimasi harga USD serta tombol "Buy Worldwide" atau edisi cetak di Lulu.com. Apabila tautan eksternal belum terpasang, pembaca global dapat menghubungi email resmi support@binamandiri.my.id.',
+          'Ya. Alihkan bahasa ke mode EN di bilah navigasi untuk membayar dalam USD melalui tombol "Buy Worldwide via PayPal" ($4.99 eBook / $6.99 Audiobook) atau memesan edisi cetak di Lulu.com. Cantumkan judul buku di catatan PayPal atau kirim bukti pembayaran ke support@binamandiri.my.id untuk menerima tautan unduhan privat.',
         followUpPrompt: 'Apa alamat email resmi untuk pemesanan internasional?',
       },
       {

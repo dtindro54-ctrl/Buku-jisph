@@ -18,6 +18,16 @@ const LanguageContext = createContext<LanguageContextValue>({
 
 function readInitialLanguage(): AppLanguage {
   try {
+    const params = new URLSearchParams(window.location.search);
+    const queryLang = params.get('lang')?.trim().toLowerCase();
+    if (queryLang === 'en' || queryLang === 'id') {
+      return queryLang;
+    }
+  } catch {
+    // Ignore URL parsing errors
+  }
+
+  try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === 'en' || saved === 'id') {
       return saved;
@@ -25,6 +35,20 @@ function readInitialLanguage(): AppLanguage {
   } catch {
     // Ignore storage access errors in private iframes
   }
+
+  try {
+    const browserLangs =
+      Array.isArray(navigator.languages) && navigator.languages.length > 0
+        ? navigator.languages
+        : [navigator.language || ''];
+    const primary = String(browserLangs[0] || '').toLowerCase();
+    if (primary) {
+      return primary.startsWith('id') || primary.startsWith('ms') ? 'id' : 'en';
+    }
+  } catch {
+    // Ignore navigator access errors
+  }
+
   return 'id';
 }
 

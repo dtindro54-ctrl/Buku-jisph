@@ -21,6 +21,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { computeReviewStats, getCuratedReviewsForProduct } from '../data/sampleReviews';
 import { auth, db, handleFirestoreError, OperationType } from '../service/firebase';
 import {
@@ -38,12 +39,20 @@ interface ProductReviewsSectionProps {
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
-const RATING_LABELS: Record<number, string> = {
+const RATING_LABELS_ID: Record<number, string> = {
   1: 'Kurang Memuaskan',
   2: 'Cukup',
   3: 'Baik',
   4: 'Sangat Baik',
   5: 'Luar Biasa',
+};
+
+const RATING_LABELS_EN: Record<number, string> = {
+  1: 'Needs Improvement',
+  2: 'Fair',
+  3: 'Good',
+  4: 'Very Good',
+  5: 'Outstanding',
 };
 
 function parseTimestamp(raw: unknown): { iso: string; ms: number } {
@@ -104,6 +113,8 @@ export function ProductReviewsSection({
   onToast,
 }: ProductReviewsSectionProps) {
   const { firebaseUser, sessionUser, loginWithGoogle } = useAuth();
+  const { lang } = useLanguage();
+  const ratingLabels = lang === 'en' ? RATING_LABELS_EN : RATING_LABELS_ID;
   const [firestoreReviews, setFirestoreReviews] = useState<ProductReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [starFilter, setStarFilter] = useState<number | null>(null);
@@ -351,13 +362,13 @@ export function ProductReviewsSection({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800/80">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold tracking-wide text-blue-700 dark:text-blue-400">
-            Kepercayaan &amp; Testimoni Pelanggan
+            {lang === 'en' ? 'Reader Trust & Testimonials' : 'Kepercayaan & Testimoni Pembaca'}
           </p>
           <h2
             id="ulasan-heading"
             className="font-display text-2xl font-semibold text-slate-900 dark:text-slate-50"
           >
-            Ulasan &amp; Penilaian Produk
+            {lang === 'en' ? 'Reader Reviews & Ratings' : 'Ulasan & Penilaian Karya'}
           </h2>
         </div>
 
@@ -377,9 +388,15 @@ export function ProductReviewsSection({
             <LogIn className="w-4 h-4" />
           )}
           {myExistingReview
-            ? 'Edit Ulasan Anda'
+            ? lang === 'en'
+              ? 'Edit Your Review'
+              : 'Edit Ulasan Anda'
             : firebaseUser
-            ? 'Tulis Ulasan'
+            ? lang === 'en'
+              ? 'Write a Review'
+              : 'Tulis Ulasan'
+            : lang === 'en'
+            ? 'Sign In to Review'
             : 'Masuk untuk Mengulas'}
         </button>
       </div>
@@ -396,8 +413,12 @@ export function ProductReviewsSection({
           <StarRow rating={stats.averageRating} size="md" />
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {stats.totalCount > 0
-              ? `Berdasarkan ${stats.totalCount} ulasan & testimoni`
-              : 'Belum ada ulasan untuk produk ini'}
+              ? lang === 'en'
+                ? `Based on ${stats.totalCount} reader review(s)`
+                : `Berdasarkan ${stats.totalCount} ulasan & testimoni`
+              : lang === 'en'
+              ? 'No reviews yet for this title'
+              : 'Belum ada ulasan untuk karya ini'}
           </p>
         </div>
 
@@ -485,7 +506,7 @@ export function ProductReviewsSection({
                       type="button"
                       role="radio"
                       aria-checked={ratingInput === star}
-                      aria-label={`${star} bintang — ${RATING_LABELS[star]}`}
+                      aria-label={`${star} — ${ratingLabels[star]}`}
                       onMouseEnter={() => setHoverRating(star)}
                       onClick={() => setRatingInput(star)}
                       className="p-1 rounded-lg transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
@@ -502,7 +523,7 @@ export function ProductReviewsSection({
                 })}
               </div>
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                {activeHoverOrRating}/5 · {RATING_LABELS[activeHoverOrRating]}
+                {activeHoverOrRating}/5 · {ratingLabels[activeHoverOrRating]}
               </span>
             </div>
           </div>
@@ -598,12 +619,16 @@ export function ProductReviewsSection({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
         <div className="flex items-center flex-wrap gap-2 text-slate-500 dark:text-slate-400">
           <span>
-            Menampilkan{' '}
+            {lang === 'en' ? 'Showing' : 'Menampilkan'}{' '}
             <strong className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {visibleReviews.length}
             </strong>{' '}
-            ulasan
-            {starFilter !== null ? ` (${starFilter} bintang)` : ''}
+            {lang === 'en' ? 'reviews' : 'ulasan'}
+            {starFilter !== null
+              ? lang === 'en'
+                ? ` (${starFilter} stars)`
+                : ` (${starFilter} bintang)`
+              : ''}
           </span>
           {starFilter !== null && (
             <button
@@ -611,19 +636,19 @@ export function ProductReviewsSection({
               onClick={() => setStarFilter(null)}
               className="font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
             >
-              Tampilkan semua
+              {lang === 'en' ? 'Show all' : 'Tampilkan semua'}
             </button>
           )}
         </div>
 
         <select
-          aria-label="Urutkan ulasan"
+          aria-label={lang === 'en' ? 'Sort reviews' : 'Urutkan ulasan'}
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as 'newest' | 'highest')}
           className="h-9 px-3 rounded-xl bg-slate-50 dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-blue-500 focus:outline-none cursor-pointer"
         >
-          <option value="newest">Urutkan: Terbaru</option>
-          <option value="highest">Rating Tertinggi</option>
+          <option value="newest">{lang === 'en' ? 'Sort: Newest' : 'Urutkan: Terbaru'}</option>
+          <option value="highest">{lang === 'en' ? 'Highest Rated' : 'Rating Tertinggi'}</option>
         </select>
       </div>
 
@@ -684,7 +709,10 @@ export function ProductReviewsSection({
                         )}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {review.authorRole || 'Pelanggan Pusat Unduhan Digital'}
+                        {review.authorRole ||
+                          (lang === 'en'
+                            ? 'Bina Mandiri Press Reader'
+                            : 'Pembaca Bina Mandiri Press')}
                       </p>
                     </div>
                   </div>

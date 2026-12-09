@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Bina Mandiri Press — Official ISBN Book Catalog and Studio Audiobooks">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090C12"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="0.18" cy="0.2" r="0.55">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowAmber" cx="0.88" cy="0.82" r="0.5">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glowBlue)"/>
+  <rect width="1200" height="630" fill="url(#glowAmber)"/>
+
+  <!-- Subtle architectural frame -->
+  <rect x="44" y="44" width="1112" height="542" rx="24" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Top eyebrow & domain -->
+  <text x="96" y="122" fill="#60A5FA" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" letter-spacing="3">
+    OFFICIAL INDEPENDENT PUBLISHER · INDONESIA &amp; WORLDWIDE
+  </text>
+
+  <!-- Main Brand Title -->
+  <text x="96" y="218" fill="#F8FAFC" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700">
+    Bina Mandiri Press
+  </text>
+
+  <!-- Accent divider -->
+  <rect x="96" y="248" width="420" height="4" rx="2" fill="url(#goldLine)"/>
+
+  <!-- Bilingual Subtitle -->
+  <text x="96" y="308" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="27" font-weight="500">
+    Official ISBN Books, Literary Fiction &amp; Dual-Voice MP3 Audiobooks
+  </text>
+  <text x="96" y="348" fill="#94A3B8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="22" font-weight="400">
+    Katalog Resmi Buku Ber-ISBN (English &amp; Indonesia) · Indro Dt. Karyanto, S.H., M.Pd.
+  </text>
+
+  <!-- Right-side stylized book spines visual -->
+  <g transform="translate(868, 136)">
+    <rect x="0" y="24" width="68" height="260" rx="8" fill="#172554" stroke="#3B82F6" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="14" y="54" width="40" height="4" rx="2" fill="#60A5FA"/>
+    <rect x="14" y="236" width="40" height="2" fill="#93C5FD" opacity="0.5"/>
+
+    <rect x="82" y="0" width="74" height="284" rx="8" fill="#1E1B4B" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="98" y="36" width="42" height="5" rx="2" fill="#FBBF24"/>
+    <rect x="98" y="52" width="32" height="3" rx="1.5" fill="#94A3B8" opacity="0.7"/>
+    <rect x="98" y="244" width="42" height="2" fill="#FBBF24" opacity="0.6"/>
+
+    <rect x="170" y="36" width="64" height="248" rx="8" fill="#064E3B" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="184" y="68" width="36" height="4" rx="2" fill="#34D399"/>
+    <rect x="184" y="244" width="36" height="2" fill="#6EE7B7" opacity="0.5"/>
+  </g>
+
+  <!-- Bottom metadata strip -->
+  <line x1="96" y1="452" x2="1104" y2="452" stroke="#1E293B" stroke-width="1.5"/>
+
+  <text x="96" y="498" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600">
+    AMAZON.COM (KDP)  ·  LULU.COM  ·  DIRECT DIGITAL (IDR / USD)
+  </text>
+  <text x="96" y="536" fill="#60A5FA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="600">
+    https://binamandiri.my.id
+  </text>
+  <text x="1104" y="536" text-anchor="end" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17">
+    ORCID 0009-0006-2594-5336 · ID | EN
+  </text>
+</svg>

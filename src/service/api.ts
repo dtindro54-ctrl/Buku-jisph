@@ -5,6 +5,13 @@ import {
   getStaticProductByIdOrSlug,
   mergeCatalogProducts,
 } from '../data/catalog';
+import {
+  fallbackAiSearchCatalog,
+  fallbackAskStoreFaq,
+  fallbackChatAssistant,
+  fallbackProductAiInsights,
+  fallbackSubscribeNewsletter,
+} from '../utils/staticAiFallback';
 import type {
   AdminLog,
   AdminSummaryStats,
@@ -155,70 +162,119 @@ export const api = {
     );
   },
 
-  askStoreFaq(question: string) {
-    return apiFetch<{
-      answer: string;
-      policyTopic: string;
-      relatedQuestions: string[];
-      storeName: string;
-      answeredAt: string;
-    }>('/api/faq/ask', {
-      method: 'POST',
-      body: JSON.stringify({ question }),
-    });
+  async askStoreFaq(question: string) {
+    try {
+      const data = await apiFetch<{
+        answer?: string;
+        policyTopic?: string;
+        relatedQuestions?: string[];
+        storeName?: string;
+        answeredAt?: string;
+      }>('/api/faq/ask', {
+        method: 'POST',
+        body: JSON.stringify({ question }),
+      });
+      if (data && typeof data.answer === 'string' && data.answer.trim()) {
+        return {
+          answer: data.answer,
+          policyTopic: data.policyTopic || 'Bina Mandiri Press',
+          relatedQuestions: Array.isArray(data.relatedQuestions) ? data.relatedQuestions : [],
+          storeName: data.storeName || 'Bina Mandiri Press',
+          answeredAt: data.answeredAt || new Date().toISOString(),
+        };
+      }
+    } catch {
+      // Fallback cerdas saat aplikasi berjalan di hosting statis (Vercel)
+    }
+    return fallbackAskStoreFaq(question);
   },
 
-  aiSearchCatalog(query: string) {
-    return apiFetch<{
-      query: string;
-      intentSummary: string;
-      suggestedCategory: string;
-      detectedTopics: string[];
-      matches: Array<{
-        productId: string;
-        relevanceScore: number;
-        reason: string;
-      }>;
-    }>('/api/catalog/ai-search', {
-      method: 'POST',
-      body: JSON.stringify({ query }),
-    });
+  async aiSearchCatalog(query: string) {
+    try {
+      const data = await apiFetch<{
+        query?: string;
+        intentSummary?: string;
+        suggestedCategory?: string;
+        detectedTopics?: string[];
+        matches?: Array<{
+          productId: string;
+          relevanceScore: number;
+          reason: string;
+        }>;
+      }>('/api/catalog/ai-search', {
+        method: 'POST',
+        body: JSON.stringify({ query }),
+      });
+      if (data && Array.isArray(data.matches) && typeof data.intentSummary === 'string') {
+        return {
+          query: data.query || query,
+          intentSummary: data.intentSummary,
+          suggestedCategory: data.suggestedCategory || '',
+          detectedTopics: Array.isArray(data.detectedTopics) ? data.detectedTopics : [],
+          matches: data.matches,
+        };
+      }
+    } catch {
+      // Fallback pencarian semantik lokal saat API tidak tersedia (mis. static Vercel)
+    }
+    return fallbackAiSearchCatalog(query);
   },
 
-  chatWithAiAssistant(payload: {
+  async chatWithAiAssistant(payload: {
     message: string;
     history: Array<{ role: 'user' | 'assistant'; text: string }>;
   }) {
-    return apiFetch<{
-      reply: string;
-      recommendedProducts: Product[];
-      suggestedPrompts: string[];
-      storeName: string;
-    }>('/api/ai/assistant', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    try {
+      const data = await apiFetch<{
+        reply?: string;
+        recommendedProducts?: Product[];
+        suggestedPrompts?: string[];
+        storeName?: string;
+      }>('/api/ai/assistant', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (data && typeof data.reply === 'string' && data.reply.trim()) {
+        return {
+          reply: data.reply,
+          recommendedProducts: Array.isArray(data.recommendedProducts) ? data.recommendedProducts : [],
+          suggestedPrompts: Array.isArray(data.suggestedPrompts) ? data.suggestedPrompts : [],
+          storeName: data.storeName || 'Bina Mandiri Press',
+        };
+      }
+    } catch {
+      // Fallback asisten katalog resmi saat API tidak tersedia
+    }
+    return fallbackChatAssistant(payload.message);
   },
 
-  getProductAiInsights(idOrSlug: string, question?: string) {
-    return apiFetch<
-      | {
-          mode: 'summary';
-          targetAudience: string;
-          keyHighlights: string[];
-          formatGuidance: string;
-          usageTip: string;
-        }
-      | {
-          mode: 'question';
-          question: string;
-          answer: string;
-          followUpQuestions: string[];
-        }
-    >(`/api/products/${encodeURIComponent(idOrSlug)}/ai-insights`, {
-      method: 'POST',
-      body: JSON.stringify(question ? { question } : {}),
-    });
+  async getProductAiInsights(idOrSlug: string, question?: string) {
+    try {
+      const data = await apiFetch<
+        | {
+            mode: 'summary';
+            targetAudience: string;
+            keyHighlights: string[];
+            formatGuidance: string;
+            usageTip: string;
+          }
+        | {
+            mode: 'question';
+            question: string;
+            answer: string;
+            followUpQuestions: string[];
+          }
+      >(`/api/products/${encodeURIComponent(idOrSlug)}/ai-insights`, {
+        method: 'POST',
+        body: JSON.stringify(question ? { question } : {}),
+      });
+      if (data && (data.mode === 'summary' || data.mode === 'question')) {
+        return data;
+      }
+    } catch {
+      // Fallback ringkasan & tanya jawab bibliografis lokal saat API tidak tersedia
+    }
+    return fallbackProductAiInsights(idOrSlug, question);
   },
 
   async fetchProductReadingAudio(
@@ -564,14 +620,33 @@ export const api = {
   },
 
   // Newsletter (Public & Admin)
-  subscribeNewsletter(payload: { email: string; name?: string; source?: 'footer' | 'catalog' | 'apps' }) {
-    return apiFetch<{ ok: boolean; alreadySubscribed?: boolean; message: string }>(
-      '/api/newsletter/subscribe',
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
+  async subscribeNewsletter(payload: {
+    email: string;
+    name?: string;
+    source?: 'footer' | 'catalog' | 'apps';
+  }) {
+    try {
+      const res = await apiFetch<{ ok?: boolean; alreadySubscribed?: boolean; message?: string }>(
+        '/api/newsletter/subscribe',
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
+      if (res && typeof res.message === 'string' && res.message.trim()) {
+        return {
+          ok: Boolean(res.ok ?? true),
+          alreadySubscribed: res.alreadySubscribed,
+          message: res.message,
+        };
       }
-    );
+    } catch (err) {
+      // Hanya fallback saat hosting statis (404 / tidak tersedia), bukan saat validasi 400
+      if (err instanceof ApiError && err.status >= 400 && err.status < 404) {
+        throw err;
+      }
+    }
+    return fallbackSubscribeNewsletter(payload);
   },
 
   getAdminNewsletter() {

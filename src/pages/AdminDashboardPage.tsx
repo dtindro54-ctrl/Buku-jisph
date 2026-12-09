@@ -1052,7 +1052,7 @@ export function AdminDashboardPage({
                 type="url"
                 value={productForm.globalBuyUrl}
                 onChange={(e) => setProductForm((p) => ({ ...p, globalBuyUrl: e.target.value }))}
-                placeholder="URL Buy Worldwide (Gumroad/Payhip, opsional)"
+                placeholder="URL Buy Worldwide (PayPal.Me/Gumroad/Payhip, opsional)"
                 className="w-full h-9 px-3 rounded-xl bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 font-mono focus:border-blue-500 focus:outline-none"
               />
             </div>
