@@ -12,12 +12,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'sitemap.xml', 'robots.txt'],
         manifest: {
-          name: 'Pusat Unduhan Digital',
-          short_name: 'Unduhan',
+          name: 'Bina Mandiri Press',
+          short_name: 'Bina Mandiri',
           description:
-            'Marketplace berkas digital terverifikasi berbahasa Indonesia dengan pustaka unduhan privat dan koleksi aplikasi siap instal.',
+            'Penerbit resmi buku ber-ISBN, novel sastra Indonesia & Inggris, serta paket audiobook MP3 studio di binamandiri.my.id.',
           theme_color: '#090C12',
           background_color: '#090C12',
           display: 'standalone',
@@ -50,7 +50,14 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/sitemap\.xml$/,
+            /^\/robots\.txt$/,
+            /^\/favicon\.ico$/,
+            /^\/manifest\.webmanifest$/,
+            /^\/covers\//,
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -80,9 +87,8 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets and ensures public SEO files (sitemap.xml, robots.txt)
+      // exist in dist/ on production builds.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -95,6 +101,13 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          for (const staticSeoFile of ['sitemap.xml', 'robots.txt']) {
+            const srcFile = path.resolve(__dirname, 'public', staticSeoFile);
+            const destFile = path.resolve(distDir, staticSeoFile);
+            if (fs.existsSync(distDir) && fs.existsSync(srcFile)) {
+              fs.copyFileSync(srcFile, destFile);
+            }
           }
         },
       },

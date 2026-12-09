@@ -3,6 +3,7 @@ import { ArrowLeft, ExternalLink, Lock, LogIn, ShieldCheck } from 'lucide-react'
 import { SeoHead } from '../components/SeoHead';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getStaticProductByIdOrSlug } from '../data/catalog';
 import { getCopy } from '../data/translations';
 import { api, ApiError } from '../service/api';
 import { formatFileSize, formatIDR, type Product } from '../types/marketplace';
@@ -27,8 +28,9 @@ export function CheckoutPage({
   const { sessionUser, loading: authLoading, loginWithGoogle } = useAuth();
   const { lang } = useLanguage();
   const copy = getCopy(lang);
-  const [product, setProduct] = useState<Product | null>(initialProduct || null);
-  const [loadingProduct, setLoadingProduct] = useState(!initialProduct);
+  const immediateProduct = initialProduct || getStaticProductByIdOrSlug(productId);
+  const [product, setProduct] = useState<Product | null>(immediateProduct);
+  const [loadingProduct, setLoadingProduct] = useState(!immediateProduct);
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -42,14 +44,22 @@ export function CheckoutPage({
 
   useEffect(() => {
     let active = true;
-    setLoadingProduct(true);
+    const localFound = initialProduct || getStaticProductByIdOrSlug(productId);
+    if (localFound) {
+      setProduct(localFound);
+      setLoadingProduct(false);
+    } else {
+      setLoadingProduct(true);
+    }
     api
       .getProduct(productId)
       .then((res) => {
         if (active) setProduct(res.product);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : 'Produk tidak ditemukan.');
+        if (active && !localFound) {
+          setError(err instanceof Error ? err.message : 'Produk tidak ditemukan.');
+        }
       })
       .finally(() => {
         if (active) setLoadingProduct(false);
@@ -57,7 +67,7 @@ export function CheckoutPage({
     return () => {
       active = false;
     };
-  }, [productId]);
+  }, [productId, initialProduct]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

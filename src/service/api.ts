@@ -1,4 +1,10 @@
 import { getCurrentIdToken } from './firebase';
+import {
+  STATIC_STORE_SETTINGS,
+  getStaticCatalogResponse,
+  getStaticProductByIdOrSlug,
+  mergeCatalogProducts,
+} from '../data/catalog';
 import type {
   AdminLog,
   AdminSummaryStats,
@@ -66,26 +72,73 @@ async function apiFetch<T>(
 }
 
 export const api = {
-  // Public
-  getCatalog(params?: { q?: string; category?: string }) {
+  // Public (dengan fallback otomatis ke katalog statis bawaan saat di-host statis seperti Vercel)
+  async getCatalog(params?: { q?: string; category?: string }) {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
     if (params?.category && params.category !== 'Semua') qs.set('category', params.category);
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    return apiFetch<{
-      products: Product[];
-      totalLiveProducts: number;
-      categories: Category[];
-      settings: StoreSettings;
-    }>(`/api/catalog${query}`);
+    try {
+      const data = await apiFetch<{
+        products?: Product[];
+        totalLiveProducts?: number;
+        categories?: Category[];
+        settings?: StoreSettings;
+      }>(`/api/catalog${query}`);
+      if (!data || !Array.isArray(data.products)) {
+        return getStaticCatalogResponse(params);
+      }
+      const merged =
+        params?.q || (params?.category && params.category !== 'Semua')
+          ? data.products
+          : mergeCatalogProducts(data.products);
+      const fallback = getStaticCatalogResponse(params);
+      return {
+        products: merged.length > 0 ? merged : fallback.products,
+        totalLiveProducts: Math.max(
+          Number(data.totalLiveProducts || 0),
+          merged.length,
+          fallback.totalLiveProducts
+        ),
+        categories:
+          Array.isArray(data.categories) && data.categories.length > 0
+            ? data.categories
+            : fallback.categories,
+        settings: data.settings || STATIC_STORE_SETTINGS,
+      };
+    } catch {
+      return getStaticCatalogResponse(params);
+    }
   },
 
-  getProduct(idOrSlug: string) {
-    return apiFetch<{ product: Product }>(`/api/products/${encodeURIComponent(idOrSlug)}`);
+  async getProduct(idOrSlug: string) {
+    try {
+      const data = await apiFetch<{ product?: Product }>(
+        `/api/products/${encodeURIComponent(idOrSlug)}`
+      );
+      if (data && data.product) {
+        return { product: data.product };
+      }
+    } catch {
+      // Lanjut ke fallback statis bawaan di bawah
+    }
+    const staticProduct = getStaticProductByIdOrSlug(idOrSlug);
+    if (staticProduct) {
+      return { product: staticProduct };
+    }
+    throw new ApiError('Judul buku tidak ditemukan di katalog resmi Bina Mandiri Press.', 404);
   },
 
-  getPublicSettings() {
-    return apiFetch<{ settings: StoreSettings }>('/api/settings/public');
+  async getPublicSettings() {
+    try {
+      const data = await apiFetch<{ settings?: StoreSettings }>('/api/settings/public');
+      if (data && data.settings) {
+        return { settings: data.settings };
+      }
+    } catch {
+      // Fallback ke pengaturan bawaan Bina Mandiri Press
+    }
+    return { settings: STATIC_STORE_SETTINGS };
   },
 
   discoverResources(params: {

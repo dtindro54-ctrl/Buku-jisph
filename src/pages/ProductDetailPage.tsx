@@ -28,6 +28,7 @@ import { ReadingModeOverlay } from '../components/ReadingModeOverlay';
 import { SeoHead } from '../components/SeoHead';
 import { useLanguage } from '../context/LanguageContext';
 import { useWishlist } from '../context/WishlistContext';
+import { getStaticProductByIdOrSlug } from '../data/catalog';
 import { PUBLISHER_INFO } from '../data/translations';
 import { api } from '../service/api';
 import { EDITORIAL_EASE } from '../utils/motion';
@@ -63,8 +64,9 @@ export function ProductDetailPage({
 }: ProductDetailPageProps) {
   const { lang, setLang } = useLanguage();
   const brand = storeName || PUBLISHER_INFO.name;
-  const [product, setProduct] = useState<Product | null>(initialProduct || null);
-  const [loading, setLoading] = useState(!initialProduct);
+  const resolvedInitial = initialProduct || getStaticProductByIdOrSlug(idOrSlug);
+  const [product, setProduct] = useState<Product | null>(resolvedInitial);
+  const [loading, setLoading] = useState(!resolvedInitial);
   const [error, setError] = useState<string | null>(null);
   const [reviewStats, setReviewStats] = useState<ProductReviewStats | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -171,17 +173,27 @@ export function ProductDetailPage({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
+    const immediate = initialProduct || getStaticProductByIdOrSlug(idOrSlug);
+    if (immediate) {
+      setProduct(immediate);
+      setLoading(false);
+      setError(null);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
     setShowGlobalContact(false);
     setExcerptExpanded(false);
     api
       .getProduct(idOrSlug)
       .then((res) => {
-        if (active) setProduct(res.product);
+        if (active) {
+          setProduct(res.product);
+          setError(null);
+        }
       })
       .catch((err) => {
-        if (active) {
+        if (active && !immediate) {
           setError(
             err instanceof Error
               ? err.message
@@ -197,7 +209,7 @@ export function ProductDetailPage({
     return () => {
       active = false;
     };
-  }, [idOrSlug, lang]);
+  }, [idOrSlug, initialProduct, lang]);
 
   const productSeo = useMemo(() => {
     if (!product) return null;
@@ -382,6 +394,7 @@ export function ProductDetailPage({
           bookIsbn={product.isbn}
           bookAuthor={product.author || PUBLISHER_INFO.authorName}
           productPriceIdr={isAmazonKdp ? undefined : product.price}
+          jsonLdId="book-jsonld"
           structuredData={productSeo.structuredData}
         />
       )}

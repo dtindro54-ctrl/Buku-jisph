@@ -1,5 +1,4 @@
-import React from 'react';
-import { Helmet } from 'react-helmet-async';
+import { useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 
 const OFFICIAL_DOMAIN = 'https://binamandiri.my.id';
@@ -23,6 +22,7 @@ export interface SeoHeadProps {
   bookAuthor?: string;
   productPriceIdr?: number;
   noIndex?: boolean;
+  jsonLdId?: string;
   structuredData?: Record<string, unknown> | null;
 }
 
@@ -56,6 +56,83 @@ function resolveAbsoluteImageUrl(urlOrPath?: string): string | undefined {
   return `${OFFICIAL_DOMAIN}${normalizedPath}`;
 }
 
+function upsertMetaTag(attr: 'name' | 'property', key: string, content?: string): void {
+  const selector = `meta[${attr}="${key}"]`;
+  const existing = Array.from(document.head.querySelectorAll<HTMLMetaElement>(selector));
+
+  if (!content) {
+    for (const el of existing) {
+      el.remove();
+    }
+    return;
+  }
+
+  let primary = existing[0];
+  if (!primary) {
+    primary = document.createElement('meta');
+    primary.setAttribute(attr, key);
+    document.head.appendChild(primary);
+  }
+  primary.setAttribute('content', content);
+
+  // Hapus duplikasi tag meta jika sebelumnya ada lebih dari satu di <head>
+  for (let i = 1; i < existing.length; i += 1) {
+    existing[i].remove();
+  }
+}
+
+function upsertCanonicalLink(href: string): void {
+  const existing = Array.from(
+    document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')
+  );
+  let primary = existing[0];
+  if (!primary) {
+    primary = document.createElement('link');
+    primary.setAttribute('rel', 'canonical');
+    document.head.appendChild(primary);
+  }
+  primary.setAttribute('href', href);
+
+  for (let i = 1; i < existing.length; i += 1) {
+    existing[i].remove();
+  }
+}
+
+function upsertJsonLdScript(
+  targetId: 'book-jsonld' | 'page-jsonld',
+  jsonPayload: string | null
+): void {
+  const otherId = targetId === 'book-jsonld' ? 'page-jsonld' : 'book-jsonld';
+  const staleOther = document.getElementById(otherId);
+  if (staleOther) {
+    staleOther.remove();
+  }
+
+  const existing = Array.from(
+    document.head.querySelectorAll<HTMLScriptElement>(`script[type="application/ld+json"]#${targetId}`)
+  );
+
+  if (!jsonPayload) {
+    for (const el of existing) {
+      el.remove();
+    }
+    return;
+  }
+
+  let scriptEl = existing[0];
+  if (!scriptEl) {
+    scriptEl = document.createElement('script');
+    scriptEl.type = 'application/ld+json';
+    scriptEl.id = targetId;
+    document.head.appendChild(scriptEl);
+  }
+  scriptEl.textContent = jsonPayload;
+
+  for (let i = 1; i < existing.length; i += 1) {
+    existing[i].remove();
+  }
+}
+
 export function SeoHead({
   title,
   fullTitle = false,
@@ -68,6 +145,7 @@ export function SeoHead({
   bookAuthor,
   productPriceIdr,
   noIndex = false,
+  jsonLdId,
   structuredData,
 }: SeoHeadProps) {
   const { lang } = useLanguage();
@@ -94,44 +172,71 @@ export function SeoHead({
   const canonicalUrl = resolveCanonicalUrl(canonicalPath);
   const resolvedImage = resolveAbsoluteImageUrl(ogImage);
   const twitterCardType = resolvedImage ? 'summary_large_image' : 'summary';
+  const serializedJsonLd = structuredData ? JSON.stringify(structuredData) : null;
+  const resolvedJsonLdId: 'book-jsonld' | 'page-jsonld' =
+    jsonLdId === 'book-jsonld' || ogType === 'book' ? 'book-jsonld' : 'page-jsonld';
 
-  return (
-    <Helmet prioritizeSeoTags>
-      <html lang={lang === 'en' ? 'en' : 'id'} />
-      <title>{resolvedTitle}</title>
-      <meta name="description" content={resolvedDescription} />
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
 
-      {noIndex && <meta name="robots" content="noindex, nofollow" />}
-      <link rel="canonical" href={canonicalUrl} />
+    document.documentElement.lang = lang === 'en' ? 'en' : 'id';
+    document.title = resolvedTitle;
 
-      {/* OpenGraph */}
-      <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'id_ID'} />
-      <meta property="og:locale:alternate" content={lang === 'en' ? 'id_ID' : 'en_US'} />
-      <meta property="og:site_name" content={brand} />
-      <meta property="og:type" content={ogType} />
-      <meta property="og:title" content={resolvedTitle} />
-      <meta property="og:description" content={resolvedDescription} />
-      <meta property="og:url" content={canonicalUrl} />
-      {resolvedImage && <meta property="og:image" content={resolvedImage} />}
-      {ogType === 'book' && bookIsbn && <meta property="book:isbn" content={bookIsbn} />}
-      {ogType === 'book' && bookAuthor && <meta property="book:author" content={bookAuthor} />}
-      {ogType === 'product' && typeof productPriceIdr === 'number' && (
-        <meta property="product:price:amount" content={String(productPriceIdr)} />
-      )}
-      {ogType === 'product' && typeof productPriceIdr === 'number' && (
-        <meta property="product:price:currency" content="IDR" />
-      )}
+    // Update tag meta yang sudah ada di <head> tanpa membuat duplikasi
+    upsertMetaTag('name', 'description', resolvedDescription);
+    upsertMetaTag('name', 'robots', noIndex ? 'noindex, nofollow' : undefined);
+    upsertCanonicalLink(canonicalUrl);
 
-      {/* Twitter / X Card */}
-      <meta name="twitter:card" content={twitterCardType} />
-      <meta name="twitter:title" content={resolvedTitle} />
-      <meta name="twitter:description" content={resolvedDescription} />
-      {resolvedImage && <meta name="twitter:image" content={resolvedImage} />}
+    // OpenGraph
+    upsertMetaTag('property', 'og:locale', lang === 'en' ? 'en_US' : 'id_ID');
+    upsertMetaTag('property', 'og:locale:alternate', lang === 'en' ? 'id_ID' : 'en_US');
+    upsertMetaTag('property', 'og:site_name', brand);
+    upsertMetaTag('property', 'og:type', ogType);
+    upsertMetaTag('property', 'og:title', resolvedTitle);
+    upsertMetaTag('property', 'og:description', resolvedDescription);
+    upsertMetaTag('property', 'og:url', canonicalUrl);
+    upsertMetaTag('property', 'og:image', resolvedImage);
 
-      {/* Schema.org JSON-LD */}
-      {structuredData && (
-        <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
-      )}
-    </Helmet>
-  );
+    // Book & Product metadata
+    upsertMetaTag('property', 'book:isbn', ogType === 'book' ? bookIsbn : undefined);
+    upsertMetaTag('property', 'book:author', ogType === 'book' ? bookAuthor : undefined);
+    upsertMetaTag(
+      'property',
+      'product:price:amount',
+      ogType === 'product' && typeof productPriceIdr === 'number'
+        ? String(productPriceIdr)
+        : undefined
+    );
+    upsertMetaTag(
+      'property',
+      'product:price:currency',
+      ogType === 'product' && typeof productPriceIdr === 'number' ? 'IDR' : undefined
+    );
+
+    // Twitter / X Card
+    upsertMetaTag('name', 'twitter:card', twitterCardType);
+    upsertMetaTag('name', 'twitter:title', resolvedTitle);
+    upsertMetaTag('name', 'twitter:description', resolvedDescription);
+    upsertMetaTag('name', 'twitter:image', resolvedImage);
+
+    // Schema.org JSON-LD (<script type="application/ld+json" id="book-jsonld">)
+    upsertJsonLdScript(resolvedJsonLdId, serializedJsonLd);
+  }, [
+    lang,
+    resolvedTitle,
+    resolvedDescription,
+    noIndex,
+    canonicalUrl,
+    brand,
+    ogType,
+    resolvedImage,
+    bookIsbn,
+    bookAuthor,
+    productPriceIdr,
+    twitterCardType,
+    resolvedJsonLdId,
+    serializedJsonLd,
+  ]);
+
+  return null;
 }

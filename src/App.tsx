@@ -14,6 +14,11 @@ import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { WishlistProvider } from './context/WishlistContext';
+import {
+  STATIC_CATALOG_PRODUCTS,
+  STATIC_STORE_SETTINGS,
+  getStaticProductByIdOrSlug,
+} from './data/catalog';
 import { PUBLISHER_INFO } from './data/translations';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { CatalogPage } from './pages/CatalogPage';
@@ -39,23 +44,16 @@ interface ToastItem {
   message: string;
 }
 
-const FALLBACK_SETTINGS: StoreSettings = {
-  storeName: 'Bina Mandiri Press',
-  paymentInstructions:
-    'Lakukan transfer sesuai nominal tagihan dan unggah bukti pembayaran (JPG, PNG, WEBP, atau PDF maks. 5 MB).',
-  bankAccounts: [],
-  qrisImage: '',
-  contactWhatsApp: '',
-};
+const FALLBACK_SETTINGS: StoreSettings = STATIC_STORE_SETTINGS;
 
 function AppShell() {
   const { lang } = useLanguage();
   const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname || '/');
-  const [products, setProducts] = useState<Product[]>([]);
-  const [totalLiveProducts, setTotalLiveProducts] = useState(0);
+  const [products, setProducts] = useState<Product[]>(STATIC_CATALOG_PRODUCTS);
+  const [totalLiveProducts, setTotalLiveProducts] = useState(STATIC_CATALOG_PRODUCTS.length);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const [settings, setSettings] = useState<StoreSettings>(FALLBACK_SETTINGS);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -100,16 +98,20 @@ function AppShell() {
   }, []);
 
   const fetchCatalog = useCallback(async () => {
-    setCatalogLoading(true);
     setCatalogError(null);
     try {
       const res = await api.getCatalog();
-      setProducts(res.products);
-      setTotalLiveProducts(res.totalLiveProducts);
+      if (res.products.length > 0) {
+        setProducts(res.products);
+        setTotalLiveProducts(res.totalLiveProducts);
+      }
       setCategories(res.categories.length > 0 ? res.categories : DEFAULT_CATEGORIES);
       setSettings(res.settings);
-    } catch (err) {
-      setCatalogError(err instanceof Error ? err.message : 'Gagal memuat katalog buku.');
+    } catch {
+      // Tetap tampilkan 6 katalog resmi bawaan jika API tidak tersedia di hosting statis
+      setProducts((prev) => (prev.length > 0 ? prev : STATIC_CATALOG_PRODUCTS));
+      setTotalLiveProducts((prev) => (prev > 0 ? prev : STATIC_CATALOG_PRODUCTS.length));
+      setCatalogError(null);
     } finally {
       setCatalogLoading(false);
     }
@@ -162,7 +164,8 @@ function AppShell() {
         selectedProductCache &&
         (selectedProductCache.slug === idOrSlug || selectedProductCache.id === idOrSlug)
           ? selectedProductCache
-          : products.find((p) => p.slug === idOrSlug || p.id === idOrSlug) || null;
+          : products.find((p) => p.slug === idOrSlug || p.id === idOrSlug) ||
+            getStaticProductByIdOrSlug(idOrSlug);
       return (
         <ProductDetailPage
           idOrSlug={idOrSlug}
@@ -214,7 +217,7 @@ function AppShell() {
       const cached =
         selectedProductCache?.id === productId
           ? selectedProductCache
-          : products.find((p) => p.id === productId) || null;
+          : products.find((p) => p.id === productId) || getStaticProductByIdOrSlug(productId);
       return (
         <CheckoutPage
           productId={productId}
